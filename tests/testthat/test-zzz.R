@@ -9,7 +9,8 @@ testthat::describe(".onLoad: Initialised options on package load", {
         teal.sidebar.position = NULL,
         teal.sidebar.width = NULL,
         teal.reporter.nav_buttons = NULL,
-        teal.show_src = NULL
+        teal.show_src = NULL,
+        teal.lazy_module_ui = NULL
       ),
       {
         testthat::expect_no_error(.onLoad())
@@ -20,6 +21,7 @@ testthat::describe(".onLoad: Initialised options on package load", {
         testthat::expect_equal(getOption("teal.sidebar.width"), 250)
         testthat::expect_equal(getOption("teal.reporter.nav_buttons"), c("preview", "download", "load", "reset"))
         testthat::expect_equal(getOption("teal.show_src"), TRUE)
+        testthat::expect_equal(getOption("teal.lazy_module_ui"), FALSE)
       }
     )
   })
@@ -34,7 +36,8 @@ testthat::describe(".onLoad: Initialised options on package load", {
         teal.sidebar.position = "right",
         teal.sidebar.width = 300,
         teal.reporter.nav_buttons = c("preview", "download"),
-        teal.show_src = FALSE
+        teal.show_src = FALSE,
+        teal.lazy_module_ui = TRUE
       ),
       {
         testthat::expect_no_error(.onLoad())
@@ -45,6 +48,7 @@ testthat::describe(".onLoad: Initialised options on package load", {
         testthat::expect_equal(getOption("teal.sidebar.width"), 300)
         testthat::expect_equal(getOption("teal.reporter.nav_buttons"), c("preview", "download"))
         testthat::expect_equal(getOption("teal.show_src"), FALSE)
+        testthat::expect_equal(getOption("teal.lazy_module_ui"), TRUE)
       }
     )
   })

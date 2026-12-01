@@ -28,6 +28,14 @@
 #' one can run at any given time. This makes the app more efficient by reducing unnecessary
 #' computations on server side.
 #'
+#' ### Lazy module UI (`teal.lazy_module_ui` option)
+#'
+#' When `options(teal.lazy_module_ui = TRUE)`, non-active module UIs are not rendered eagerly at
+#' app startup. Instead, a lightweight `shiny::uiOutput` placeholder is inserted, and the real
+#' module UI is injected via `renderUI` the first time a user activates that module. This reduces
+#' the initial DOM size for apps with many modules (e.g. 30+ modules), improving first-load
+#' performance. The default is `FALSE` for backwards compatibility.
+#'
 #' @name module_teal_module
 #'
 #' @inheritParams module_teal
@@ -259,6 +267,33 @@ srv_teal_module <- function(id,
 .ui_teal_module.teal_module <- function(id, modules, active_module_id) {
   ns <- NS(id)
   args <- c(list(id = ns("module")), modules$ui_args)
+  lazy_ui <- isTRUE(getOption("teal.lazy_module_ui", FALSE))
+  is_active_module <- identical(modules$path, active_module_id)
+
+  module_content <- if (!lazy_ui) {
+    # Lazy module UI disabled: unchanged behaviour.
+    do.call(what = modules$ui, args = args, quote = TRUE)
+  } else if (!is_active_module) {
+    # Non-active modules: placeholder only; real UI injected server-side on first activation.
+    uiOutput(ns("lazy_ui"))
+  } else {
+    # Initially active module: build its UI now. The ready signal waits for the
+    # Shiny connection because this UI is part of the initial page.
+    tryCatch(
+      tagList(
+        do.call(what = modules$ui, args = args, quote = TRUE),
+        .lazy_ui_ready_script(ns("lazy_ui_ready"), wait_for_connection = TRUE)
+      ),
+      error = function(e) {
+        logger::log_debug(
+          "lazy_module_ui: deferred ui() for '{modules$label}' ",
+          "(will render server-side when active): {conditionMessage(e)}"
+        )
+        uiOutput(ns("lazy_ui_inner")) # rendered on the server once the module is active
+      }
+    )
+  }
+
   ui_teal <- tags$div(
     shinyjs::hidden(
       tags$div(
@@ -276,7 +311,7 @@ srv_teal_module <- function(id,
         class = "teal_validated",
         ui_check_module_datanames(ns("validate_datanames"))
       ),
-      do.call(what = modules$ui, args = args, quote = TRUE)
+      module_content
     )
   )
   container_id <- ns("wrapper")
@@ -484,6 +519,8 @@ srv_teal_module <- function(id,
   moduleServer(id = id, module = function(input, output, session) {
     module_out <- reactiveVal()
     module_id <- modules$path
+    # Capture option once at session start — consistent for the lifetime of this session.
+    lazy_ui_enabled <- isTRUE(getOption("teal.lazy_module_ui", FALSE))
     is_active <- reactive({
       identical(data_load_status(), "ok") && identical(module_id, active_module_id())
     })
@@ -505,7 +542,66 @@ srv_teal_module <- function(id,
     #   and if it is not set, then it won't be available in the srv_filter_panel
     srv_module_filter_manager(modules$label, module_fd = datasets, slices_global = slices_global)
 
+    # Lazy UI: register renderUI outside .call_once_when so it fires as soon as
+    # the module is first activated, independent of data load status.
+    # The real module UI is injected once; subsequent renders are no-ops (same content).
+    if (lazy_ui_enabled) {
+      ui_args <- c(list(id = session$ns("module")), modules$ui_args)
+      ready_script <- .lazy_ui_ready_script(session$ns("lazy_ui_ready"))
+      .call_once_when(
+        identical(module_id, active_module_id()),
+        {
+          output$lazy_ui <- renderUI({
+            .lazy_t0 <- proc.time()[["elapsed"]]
+            # Build the module UI. If ui() cannot be built yet (e.g. it reads data that is not
+            # available before the module is active), fall back to `lazy_ui_inner`, which is
+            # rendered once the module is active and sends its own ready signal.
+            result <- tryCatch(
+              tagList(
+                do.call(what = modules$ui, args = ui_args, quote = TRUE),
+                ready_script
+              ),
+              error = function(e) {
+                logger::log_debug(
+                  "lazy_module_ui: deferred ui() for '{modules$label}' ",
+                  "(will render server-side when active): {conditionMessage(e)}"
+                )
+                shiny::uiOutput(session$ns("lazy_ui_inner"))
+              }
+            )
+            logger::log_debug(
+              "lazy_module_ui: injected UI for '{modules$label}' in ",
+              "{round((proc.time()[['elapsed']] - .lazy_t0) * 1000)}ms (first activation)"
+            )
+            result
+          })
+        }
+      )
+    }
+
     .call_once_when(is_active(), {
+      .active_t0 <- proc.time()[["elapsed"]]
+      logger::log_debug(
+        "lazy_module_ui: module '{modules$label}' became active - ",
+        "starting server init [lazy={lazy_ui_enabled}]"
+      )
+      # If the module UI fell back to `lazy_ui_inner`, render it now that the module is active.
+      if (lazy_ui_enabled) {
+        ui_args <- c(list(id = session$ns("module")), modules$ui_args)
+        output$lazy_ui_inner <- renderUI(
+          tryCatch(
+            tagList(
+              do.call(what = modules$ui, args = ui_args, quote = TRUE),
+              ready_script
+            ),
+            error = function(e) {
+              logger::log_error("lazy_module_ui: ui() of '{modules$label}' failed: {conditionMessage(e)}")
+              tags$div(class = "teal-output-warning", conditionMessage(e))
+            }
+          )
+        )
+      }
+
       filtered_teal_data <- srv_filter_data(
         "filter_panel",
         datasets = datasets,
@@ -572,14 +668,25 @@ srv_teal_module <- function(id,
       })
 
       # Call modules.
+      # When lazy_ui_enabled: gate on BOTH lazy_ui_ready (client confirmed bindAll done)
+      # AND module_teal_data ready. Server reads input$lazy_ui_ready (local name within
+      # moduleServer namespace); JS sends to fully-namespaced ID session$ns("lazy_ui_ready").
       obs_module <- .call_once_when(
-        !is.null(module_teal_data()),
+        {
+          data_ready <- !is.null(module_teal_data())
+          ui_ready <- if (lazy_ui_enabled) isTRUE(input$lazy_ui_ready) else TRUE
+          data_ready && ui_ready
+        },
         ignoreNULL = TRUE,
         handlerExpr = {
           out <- .call_teal_module(modules, datasets, module_teal_data, reporter)
           srv_add_reporter("add_reporter_wrapper", module_out = out, reporter = reporter, module_label = modules$label)
           srv_source_code("source_code_wrapper", out)
           module_out(out)
+          logger::log_debug(
+            "lazy_module_ui: module '{modules$label}' server init complete in ",
+            "{round((proc.time()[['elapsed']] - .active_t0) * 1000)}ms"
+          )
         }
       )
     })
@@ -669,5 +776,35 @@ srv_teal_module <- function(id,
   tags$div(
     style = "color: var(--bs-secondary); font-size: large; opacity: 0.6; margin: 0 0.5em 0.5em 0.5em;",
     paste("Home", module$path, sep = " / ")
+  )
+}
+
+#' Script signalling that a lazily rendered module UI is bound
+#'
+#' Used when `options(teal.lazy_module_ui = TRUE)`. The script sets `input_id` to `TRUE`
+#' once the module UI has been inserted and its inputs bound; the module server is
+#' called only after that (see `srv_teal_module`).
+#'
+#' @param input_id (`character(1)`) namespaced id of the ready input.
+#' @param wait_for_connection (`logical(1)`) whether to wait for the Shiny connection,
+#'   needed for UI that is part of the initial page.
+#' @return `shiny.tag.list`
+#' @noRd
+.lazy_ui_ready_script <- function(input_id, wait_for_connection = FALSE) {
+  checkmate::assert_string(input_id)
+  checkmate::assert_flag(wait_for_connection)
+  tagList(
+    htmltools::htmlDependency(
+      name = "teal-lazy-module-ui",
+      version = utils::packageVersion("teal"),
+      package = "teal",
+      src = "js",
+      script = "lazy-module-ui.js"
+    ),
+    tags$script(HTML(sprintf(
+      "tealLazyModuleUiReady(%s, %s);",
+      jsonlite::toJSON(input_id, auto_unbox = TRUE),
+      if (wait_for_connection) "true" else "false"
+    )))
   )
 }

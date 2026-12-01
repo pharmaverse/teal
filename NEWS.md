@@ -4,6 +4,7 @@
 
 * Exported `select_decorators()` to help module developers resolve the decorators applied to a specific output (#1733).
 * Add support for function argument in `TealAppDriver$new(app)` (#1753).
+* Added opt-in lazy rendering of module UIs, controlled by `options(teal.lazy_module_ui = TRUE)` (default: `FALSE`). When enabled, the UI of a module that is not active at start-up is built the first time the module is opened, which reduces the initial page size of apps with many modules.
 
 ### Miscellaneous
 
