@@ -34,7 +34,8 @@
 #' app startup. Instead, a lightweight `shiny::uiOutput` placeholder is inserted, and the real
 #' module UI is injected via `renderUI` the first time a user activates that module. This reduces
 #' the initial DOM size for apps with many modules (e.g. 30+ modules), improving first-load
-#' performance. The default is `FALSE` for backwards compatibility.
+#' performance. This is the default; set the option to `FALSE` to build every module UI at
+#' start-up.
 #'
 #' @name module_teal_module
 #'
@@ -267,7 +268,7 @@ srv_teal_module <- function(id,
 .ui_teal_module.teal_module <- function(id, modules, active_module_id) {
   ns <- NS(id)
   args <- c(list(id = ns("module")), modules$ui_args)
-  lazy_ui <- isTRUE(getOption("teal.lazy_module_ui", FALSE))
+  lazy_ui <- isTRUE(getOption("teal.lazy_module_ui", TRUE))
   is_active_module <- identical(modules$path, active_module_id)
 
   module_content <- if (!lazy_ui) {
@@ -520,7 +521,7 @@ srv_teal_module <- function(id,
     module_out <- reactiveVal()
     module_id <- modules$path
     # Capture option once at session start — consistent for the lifetime of this session.
-    lazy_ui_enabled <- isTRUE(getOption("teal.lazy_module_ui", FALSE))
+    lazy_ui_enabled <- isTRUE(getOption("teal.lazy_module_ui", TRUE))
     is_active <- reactive({
       identical(data_load_status(), "ok") && identical(module_id, active_module_id())
     })
@@ -674,7 +675,12 @@ srv_teal_module <- function(id,
       obs_module <- .call_once_when(
         {
           data_ready <- !is.null(module_teal_data())
-          ui_ready <- if (lazy_ui_enabled) isTRUE(input$lazy_ui_ready) else TRUE
+          # Under shiny::testServer() there is no client to send `lazy_ui_ready`, so do not wait for it.
+          ui_ready <- if (lazy_ui_enabled && !inherits(session$rootScope(), "MockShinySession")) {
+            isTRUE(input$lazy_ui_ready)
+          } else {
+            TRUE
+          }
           data_ready && ui_ready
         },
         ignoreNULL = TRUE,

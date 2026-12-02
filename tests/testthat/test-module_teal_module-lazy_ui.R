@@ -13,7 +13,7 @@ render_module_ui <- function(mod, active_module_id) {
   htmltools::renderTags(.ui_teal_module(id = "x", modules = mod, active_module_id = active_module_id))$html
 }
 
-testthat::describe("teal.lazy_module_ui = FALSE (default)", {
+testthat::describe("teal.lazy_module_ui = FALSE", {
   it("renders the real UI of a non-active module", {
     withr::local_options(teal.lazy_module_ui = FALSE)
     mod <- modules(lazy_test_module())$children[[1]]
@@ -39,7 +39,7 @@ testthat::describe("teal.lazy_module_ui = FALSE (default)", {
   })
 })
 
-testthat::describe("teal.lazy_module_ui = TRUE", {
+testthat::describe("teal.lazy_module_ui = TRUE (default)", {
   it("renders only a placeholder for a non-active module", {
     withr::local_options(teal.lazy_module_ui = TRUE)
     mod <- modules(lazy_test_module())$children[[1]]

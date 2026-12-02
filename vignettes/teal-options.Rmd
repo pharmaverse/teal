@@ -176,7 +176,9 @@ Default: `FALSE`.
 
 This option controls when the UI of a module is built. When set to `TRUE`, only the UI of the module that is active when the app starts is built with the page; the UI of every other module is built and inserted the first time the module is opened, and the module server is started once that UI is bound. This reduces the size of the initial page and the start-up time of apps with many modules. Inputs restored from a bookmark are applied when the module is opened.
 
-Default: `FALSE`.
+Set it to `FALSE` to build the UI of every module when the app starts, as in earlier versions.
+
+Default: `TRUE`.
 
 ### `teal.snapshot_manager.enable` (`logical`)
 
