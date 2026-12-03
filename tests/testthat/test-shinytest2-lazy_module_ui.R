@@ -69,6 +69,32 @@ test_that("e2e: with lazy module UI the module UI is injected on first activatio
   expect_identical(app$get_text("#teal-teal_modules-nav-module_2-module-echo"), "echo:5")
 })
 
+test_that("e2e: with lazy module UI updates sent when the module server starts reach the injected inputs", {
+  skip_if_too_deep(5)
+  update_module <- module(
+    label = "Module 2",
+    ui = function(id) selectInput(NS(id, "sel"), "sel", choices = "initial"),
+    server = function(id, data) {
+      moduleServer(id, function(input, output, session) {
+        updateSelectInput(session, "sel", choices = c("initial", "updated"), selected = "updated")
+      })
+    }
+  )
+  app <- init(data = simple_teal_data(), modules = modules(lazy_echo_module("Module 1"), update_module))
+  orig_ui <- app$ui
+  app$ui <- function(request) {
+    options(teal.lazy_module_ui = TRUE)
+    orig_ui(request)
+  }
+  app <- TealAppDriver$new(app, teal_options = list(teal.lazy_module_ui = TRUE))
+  on.exit(app$stop())
+
+  app$navigate_teal_tab("Module 2")
+  app$wait_for_idle()
+
+  expect_identical(app$get_value(input = "teal-teal_modules-nav-module_2-module-sel"), "updated")
+})
+
 test_that("e2e: with lazy module UI the initially active module works", {
   skip_if_too_deep(5)
   app <- lazy_app(lazy = TRUE)
