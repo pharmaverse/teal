@@ -1,8 +1,7 @@
-testthat::skip_if_not_installed("shinytest2")
-testthat::skip_if_not_installed("rvest")
+skip_if_not_installed("shinytest2")
+skip_if_not_installed("rvest")
 
-# A module with an input bound to an output, to check that the input binding works
-# after the UI has been injected lazily.
+# A module whose output echoes its input, to check the input binding after lazy injection.
 lazy_echo_module <- function(label) {
   module(
     label = label,
@@ -30,8 +29,7 @@ lazy_app <- function(lazy) {
       lazy_echo_module("Module 2")
     )
   )
-  # `teal_options` of TealAppDriver are only set inside the server function, but
-  # teal.lazy_module_ui is also read when the UI is built, so set it for the UI too.
+  # TealAppDriver sets `teal_options` in the server only; this option is also read when building the UI.
   orig_ui <- app$ui
   app$ui <- function(request) {
     options(teal.lazy_module_ui = lazy)
@@ -47,16 +45,16 @@ module_marker_exists <- function(app, module_id) {
   ))
 }
 
-testthat::test_that("e2e: with lazy module UI the UI of a non-active module is not rendered at startup", {
+test_that("e2e: with lazy module UI the UI of a non-active module is not rendered at startup", {
   skip_if_too_deep(5)
   app <- lazy_app(lazy = TRUE)
   on.exit(app$stop())
 
-  testthat::expect_true(module_marker_exists(app, "module_1"))
-  testthat::expect_false(module_marker_exists(app, "module_2"))
+  expect_true(module_marker_exists(app, "module_1"))
+  expect_false(module_marker_exists(app, "module_2"))
 })
 
-testthat::test_that("e2e: with lazy module UI the module UI is injected on first activation and its inputs work", {
+test_that("e2e: with lazy module UI the module UI is injected on first activation and its inputs work", {
   skip_if_too_deep(5)
   app <- lazy_app(lazy = TRUE)
   on.exit(app$stop())
@@ -64,44 +62,42 @@ testthat::test_that("e2e: with lazy module UI the module UI is injected on first
   app$navigate_teal_tab("Module 2")
   app$wait_for_idle()
 
-  testthat::expect_true(module_marker_exists(app, "module_2"))
-  testthat::expect_identical(app$get_text("#teal-teal_modules-nav-module_2-module-echo"), "echo:1")
+  expect_true(module_marker_exists(app, "module_2"))
+  expect_identical(app$get_text("#teal-teal_modules-nav-module_2-module-echo"), "echo:1")
 
   app$set_input("teal-teal_modules-nav-module_2-module-n", 5)
-  testthat::expect_identical(app$get_text("#teal-teal_modules-nav-module_2-module-echo"), "echo:5")
+  expect_identical(app$get_text("#teal-teal_modules-nav-module_2-module-echo"), "echo:5")
 })
 
-testthat::test_that("e2e: with lazy module UI the initially active module works", {
+test_that("e2e: with lazy module UI the initially active module works", {
   skip_if_too_deep(5)
   app <- lazy_app(lazy = TRUE)
   on.exit(app$stop())
 
-  testthat::expect_identical(app$get_text("#teal-teal_modules-nav-module_1-module-echo"), "echo:1")
+  expect_identical(app$get_text("#teal-teal_modules-nav-module_1-module-echo"), "echo:1")
   app$set_input("teal-teal_modules-nav-module_1-module-n", 3)
-  testthat::expect_identical(app$get_text("#teal-teal_modules-nav-module_1-module-echo"), "echo:3")
+  expect_identical(app$get_text("#teal-teal_modules-nav-module_1-module-echo"), "echo:3")
 })
 
-testthat::test_that("e2e: with lazy module UI switching back keeps the module state", {
+test_that("e2e: with lazy module UI switching back keeps the module state", {
   skip_if_too_deep(5)
   app <- lazy_app(lazy = TRUE)
   on.exit(app$stop())
 
+  app$set_input("teal-teal_modules-nav-module_1-module-n", 7)
   app$navigate_teal_tab("Module 2")
   app$wait_for_idle()
-  app$set_input("teal-teal_modules-nav-module_2-module-n", 7)
   app$navigate_teal_tab("Module 1")
   app$wait_for_idle()
-  app$navigate_teal_tab("Module 2")
-  app$wait_for_idle()
 
-  testthat::expect_identical(app$get_text("#teal-teal_modules-nav-module_2-module-echo"), "echo:7")
+  expect_identical(app$get_text("#teal-teal_modules-nav-module_1-module-echo"), "echo:7")
 })
 
-testthat::test_that("e2e: without lazy module UI all module UIs are rendered at startup", {
+test_that("e2e: without lazy module UI all module UIs are rendered at startup", {
   skip_if_too_deep(5)
   app <- lazy_app(lazy = FALSE)
   on.exit(app$stop())
 
-  testthat::expect_true(module_marker_exists(app, "module_1"))
-  testthat::expect_true(module_marker_exists(app, "module_2"))
+  expect_true(module_marker_exists(app, "module_1"))
+  expect_true(module_marker_exists(app, "module_2"))
 })

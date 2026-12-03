@@ -278,8 +278,7 @@ srv_teal_module <- function(id,
     # Non-active modules: placeholder only; real UI injected server-side on first activation.
     uiOutput(ns("lazy_ui"))
   } else {
-    # Initially active module: build its UI now. The ready signal waits for the
-    # Shiny connection because this UI is part of the initial page.
+    # Initially active module: build its UI now; the ready signal waits for the Shiny connection.
     tryCatch(
       tagList(
         do.call(what = modules$ui, args = args, quote = TRUE),
@@ -543,9 +542,7 @@ srv_teal_module <- function(id,
     #   and if it is not set, then it won't be available in the srv_filter_panel
     srv_module_filter_manager(modules$label, module_fd = datasets, slices_global = slices_global)
 
-    # Lazy UI: register renderUI outside .call_once_when so it fires as soon as
-    # the module is first activated, independent of data load status.
-    # The real module UI is injected once; subsequent renders are no-ops (same content).
+    # Lazy UI: render the module UI on first activation, independently of the data.
     if (lazy_ui_enabled) {
       ui_args <- c(list(id = session$ns("module")), modules$ui_args)
       ready_script <- .lazy_ui_ready_script(session$ns("lazy_ui_ready"))
@@ -553,10 +550,7 @@ srv_teal_module <- function(id,
         identical(module_id, active_module_id()),
         {
           output$lazy_ui <- renderUI({
-            .lazy_t0 <- proc.time()[["elapsed"]]
-            # Build the module UI. If ui() cannot be built yet (e.g. it reads data that is not
-            # available before the module is active), fall back to `lazy_ui_inner`, which is
-            # rendered once the module is active and sends its own ready signal.
+            # If ui() cannot be built yet, fall back to `lazy_ui_inner`, rendered once the module is active.
             result <- tryCatch(
               tagList(
                 do.call(what = modules$ui, args = ui_args, quote = TRUE),
@@ -570,10 +564,7 @@ srv_teal_module <- function(id,
                 shiny::uiOutput(session$ns("lazy_ui_inner"))
               }
             )
-            logger::log_debug(
-              "lazy_module_ui: injected UI for '{modules$label}' in ",
-              "{round((proc.time()[['elapsed']] - .lazy_t0) * 1000)}ms (first activation)"
-            )
+            logger::log_debug("lazy_module_ui: injected UI for '{modules$label}' (first activation)")
             result
           })
         }
@@ -581,23 +572,18 @@ srv_teal_module <- function(id,
     }
 
     .call_once_when(is_active(), {
-      .active_t0 <- proc.time()[["elapsed"]]
-      logger::log_debug(
-        "lazy_module_ui: module '{modules$label}' became active - ",
-        "starting server init [lazy={lazy_ui_enabled}]"
-      )
+      logger::log_debug("lazy_module_ui: module '{modules$label}' became active [lazy={lazy_ui_enabled}]")
       # If the module UI fell back to `lazy_ui_inner`, render it now that the module is active.
       if (lazy_ui_enabled) {
         ui_args <- c(list(id = session$ns("module")), modules$ui_args)
         output$lazy_ui_inner <- renderUI(
-          tryCatch(
+          withCallingHandlers(
             tagList(
               do.call(what = modules$ui, args = ui_args, quote = TRUE),
               ready_script
             ),
             error = function(e) {
               logger::log_error("lazy_module_ui: ui() of '{modules$label}' failed: {conditionMessage(e)}")
-              tags$div(class = "teal-output-warning", conditionMessage(e))
             }
           )
         )
@@ -669,9 +655,7 @@ srv_teal_module <- function(id,
       })
 
       # Call modules.
-      # When lazy_ui_enabled: gate on BOTH lazy_ui_ready (client confirmed bindAll done)
-      # AND module_teal_data ready. Server reads input$lazy_ui_ready (local name within
-      # moduleServer namespace); JS sends to fully-namespaced ID session$ns("lazy_ui_ready").
+      # With lazy UI, wait for both the data and the client's `lazy_ui_ready` (module UI bound).
       obs_module <- .call_once_when(
         {
           data_ready <- !is.null(module_teal_data())
@@ -689,10 +673,7 @@ srv_teal_module <- function(id,
           srv_add_reporter("add_reporter_wrapper", module_out = out, reporter = reporter, module_label = modules$label)
           srv_source_code("source_code_wrapper", out)
           module_out(out)
-          logger::log_debug(
-            "lazy_module_ui: module '{modules$label}' server init complete in ",
-            "{round((proc.time()[['elapsed']] - .active_t0) * 1000)}ms"
-          )
+          logger::log_debug("lazy_module_ui: module '{modules$label}' server started")
         }
       )
     })
