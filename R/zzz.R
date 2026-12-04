@@ -11,7 +11,6 @@
     teal.show_src = TRUE,
     teal.snapshot_manager.enable = TRUE,
     teal.bs_theme = .default_teal_bslib_theming(),
-    # Build the UI of a module only when it is first opened.
     teal.lazy_module_ui = TRUE
   )
 

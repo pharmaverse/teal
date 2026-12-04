@@ -269,13 +269,10 @@ srv_teal_module <- function(id,
   is_active_module <- identical(modules$path, active_module_id)
 
   module_content <- if (!lazy_ui) {
-    # Lazy module UI disabled: unchanged behaviour.
     do.call(what = modules$ui, args = args, quote = TRUE)
   } else if (!is_active_module) {
-    # Non-active modules: placeholder only; real UI injected server-side on first activation.
     uiOutput(ns("lazy_ui"))
   } else {
-    # Initially active module: build its UI now.
     tryCatch(
       tagList(
         do.call(what = modules$ui, args = args, quote = TRUE),
@@ -510,7 +507,6 @@ srv_teal_module <- function(id,
   moduleServer(id = id, module = function(input, output, session) {
     module_out <- reactiveVal()
     module_id <- modules$path
-    # Capture option once at session start — consistent for the lifetime of this session.
     lazy_ui_enabled <- isTRUE(getOption("teal.lazy_module_ui", TRUE))
     is_active <- reactive({
       identical(data_load_status(), "ok") && identical(module_id, active_module_id())
@@ -533,7 +529,6 @@ srv_teal_module <- function(id,
     #   and if it is not set, then it won't be available in the srv_filter_panel
     srv_module_filter_manager(modules$label, module_fd = datasets, slices_global = slices_global)
 
-    # Lazy UI: render the module UI on first activation, independently of the data.
     if (lazy_ui_enabled) {
       ui_args <- c(list(id = session$ns("module")), modules$ui_args)
       ready_input <- .lazy_ui_ready_input(session$ns("lazy_ui_ready"))
@@ -542,7 +537,6 @@ srv_teal_module <- function(id,
         identical(module_id, active_module_id()),
         {
           output$lazy_ui <- renderUI({
-            # If ui() cannot be built yet, fall back to `lazy_ui_inner`, rendered once the module is active.
             tryCatch(
               tagList(
                 do.call(what = modules$ui, args = ui_args, quote = TRUE),
@@ -556,7 +550,6 @@ srv_teal_module <- function(id,
     }
 
     .call_once_when(is_active(), {
-      # If the module UI fell back to `lazy_ui_inner`, render it now that the module is active.
       if (lazy_ui_enabled) {
         ui_args <- c(list(id = session$ns("module")), modules$ui_args)
         output$lazy_ui_inner <- renderUI(
@@ -633,16 +626,12 @@ srv_teal_module <- function(id,
       })
 
       # Call modules.
-      # With lazy UI, wait for both the data and `lazy_ui_ready`, which is sent once the module UI is bound.
       obs_module <- .call_once_when(
         {
           data_ready <- !is.null(module_teal_data())
-          # Under shiny::testServer() there is no client to send `lazy_ui_ready`, so do not wait for it.
-          ui_ready <- if (lazy_ui_enabled && !inherits(session$rootScope(), "MockShinySession")) {
+          # shiny::testServer() has no client to send `lazy_ui_ready`.
+          ui_ready <- !lazy_ui_enabled || inherits(session$rootScope(), "MockShinySession") ||
             !is.null(input$lazy_ui_ready)
-          } else {
-            TRUE
-          }
           data_ready && ui_ready
         },
         ignoreNULL = TRUE,
