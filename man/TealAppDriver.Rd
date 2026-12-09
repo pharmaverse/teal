@@ -58,7 +58,6 @@ driving a teal application for performing interactions for \code{shinytest2} tes
   <li><span class="pkg-link" data-pkg="shinytest2" data-topic="AppDriver" data-id="get_html"><a href='../../shinytest2/html/AppDriver.html#method-AppDriver-get_html'><code>shinytest2::AppDriver$get_html()</code></a></span></li>
   <li><span class="pkg-link" data-pkg="shinytest2" data-topic="AppDriver" data-id="get_js"><a href='../../shinytest2/html/AppDriver.html#method-AppDriver-get_js'><code>shinytest2::AppDriver$get_js()</code></a></span></li>
   <li><span class="pkg-link" data-pkg="shinytest2" data-topic="AppDriver" data-id="get_logs"><a href='../../shinytest2/html/AppDriver.html#method-AppDriver-get_logs'><code>shinytest2::AppDriver$get_logs()</code></a></span></li>
-  <li><span class="pkg-link" data-pkg="shinytest2" data-topic="AppDriver" data-id="get_process"><a href='../../shinytest2/html/AppDriver.html#method-AppDriver-get_process'><code>shinytest2::AppDriver$get_process()</code></a></span></li>
   <li><span class="pkg-link" data-pkg="shinytest2" data-topic="AppDriver" data-id="get_screenshot"><a href='../../shinytest2/html/AppDriver.html#method-AppDriver-get_screenshot'><code>shinytest2::AppDriver$get_screenshot()</code></a></span></li>
   <li><span class="pkg-link" data-pkg="shinytest2" data-topic="AppDriver" data-id="get_text"><a href='../../shinytest2/html/AppDriver.html#method-AppDriver-get_text'><code>shinytest2::AppDriver$get_text()</code></a></span></li>
   <li><span class="pkg-link" data-pkg="shinytest2" data-topic="AppDriver" data-id="get_url"><a href='../../shinytest2/html/AppDriver.html#method-AppDriver-get_url'><code>shinytest2::AppDriver$get_url()</code></a></span></li>
@@ -180,7 +179,15 @@ So, navigate to the module tab you want to test before calling this function.
 Although, this catches errors hidden in the other module tabs if they are already rendered.
   \subsection{Usage}{
     \if{html}{\out{<div class="r">}}
-    \preformatted{TealAppDriver$expect_no_shiny_error()}
+    \preformatted{TealAppDriver$expect_no_shiny_error(print_logs = TRUE)}
+    \if{html}{\out{</div>}}
+  }
+  \subsection{Arguments}{
+    \if{html}{\out{<div class="arguments">}}
+    \describe{
+      \item{\code{print_logs}}{(\code{logical}) flag parameter indicating whether to print the App Driver
+logs if shiny errors are found.}
+    }
     \if{html}{\out{</div>}}
   }
 }
