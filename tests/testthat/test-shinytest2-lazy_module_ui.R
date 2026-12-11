@@ -193,12 +193,20 @@ reload_data <- function(app, rows) {
   close_data_modal(app)
 }
 
-teal_as_shiny_module <- function(data) {
+# The option is set inside the app (UI and server), so both are built with the same value
+# whatever the option is in the process running the tests.
+teal_as_shiny_module <- function(data, lazy = TRUE) {
   mods <- lazy_data_modules()
   shinytest2::AppDriver$new(
     shinyApp(
-      ui = bslib::page_fluid(ui_teal("teal", mods)),
-      server = function(input, output, session) srv_teal("teal", data = data, modules = mods)
+      ui = function(request) {
+        options(teal.lazy_module_ui = lazy)
+        bslib::page_fluid(ui_teal("teal", mods))
+      },
+      server = function(input, output, session) {
+        options(teal.lazy_module_ui = lazy)
+        srv_teal("teal", data = data, modules = mods)
+      }
     ),
     height = 1000,
     width = 1000
@@ -248,6 +256,35 @@ test_that("e2e: lazy module UI works with a teal_data_module (once = FALSE) when
 test_that("e2e: lazy module UI works when teal is a shiny module with a teal_data_module (once = FALSE)", {
   skip_if_too_deep(5)
   app <- teal_as_shiny_module(lazy_teal_data_module(once = FALSE))
+  on.exit(app$stop())
+  app$wait_for_idle()
+
+  load_data(app, 10)
+  close_data_modal(app)
+  expect_module_ready(app, "module_1", 10)
+  open_tab(app, "Module 2")
+  expect_module_ready(app, "module_2", 10)
+
+  reload_data(app, 20)
+  expect_module_ready(app, "module_2", 20)
+  open_tab(app, "Module 3")
+  expect_module_ready(app, "module_3", 20)
+})
+
+test_that("e2e: without lazy module UI teal works when used as a shiny module", {
+  skip_if_too_deep(5)
+  app <- teal_as_shiny_module(teal_data(iris = iris), lazy = FALSE)
+  on.exit(app$stop())
+  app$wait_for_idle()
+
+  expect_module_ready(app, "module_1", 150)
+  open_tab(app, "Module 2")
+  expect_module_ready(app, "module_2", 150)
+})
+
+test_that("e2e: without lazy module UI teal works as a shiny module with a teal_data_module (once = FALSE)", {
+  skip_if_too_deep(5)
+  app <- teal_as_shiny_module(lazy_teal_data_module(once = FALSE), lazy = FALSE)
   on.exit(app$stop())
   app$wait_for_idle()
 
