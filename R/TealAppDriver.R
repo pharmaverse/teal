@@ -162,11 +162,14 @@ TealAppDriver <- R6::R6Class( # nolint: object_name.
     #' is visited because shiny will not trigger server computations when the tab is invisible.
     #' So, navigate to the module tab you want to test before calling this function.
     #' Although, this catches errors hidden in the other module tabs if they are already rendered.
-    expect_no_shiny_error = function() {
-      testthat::expect_null(
-        self$get_html(".shiny-output-error:not(.shiny-output-error-validation)"),
-        info = "Shiny error is observed"
-      )
+    #' @param print_logs (`logical`) flag parameter indicating whether to print the App Driver
+    #' logs if shiny errors are found.
+    expect_no_shiny_error = function(print_logs = TRUE) {
+      shiny_errors <- self$get_html(".shiny-output-error:not(.shiny-output-error-validation)")
+      if (print_logs && !is.null(shiny_errors)) {
+        warning(format(self$get_logs()))
+      }
+      testthat::expect_null(shiny_errors, info = "Shiny error is observed")
     },
     #' @description
     #' Check if the app has no validation errors. This checks for global shiny validation errors.
