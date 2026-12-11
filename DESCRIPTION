@@ -91,7 +91,7 @@ Config/Needs/verdepcheck: rstudio/shiny, pharmaverse/teal.data,
     r-lib/testthat, r-lib/withr, yaml=vubiostat/r-yaml, rstudio/htmltools,
     bioc::matrixStats, insightsengineering/roxy.shinylive
 Config/Needs/website: insightsengineering/nesttemplate
-Config/roxygen2/version: 8.1.1
+Config/roxygen2/version: 8.1.2
 Encoding: UTF-8
 Language: en-US
 LazyData: true

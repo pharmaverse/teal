@@ -180,7 +180,15 @@ So, navigate to the module tab you want to test before calling this function.
 Although, this catches errors hidden in the other module tabs if they are already rendered.
   \subsection{Usage}{
     \if{html}{\out{<div class="r">}}
-    \preformatted{TealAppDriver$expect_no_shiny_error()}
+    \preformatted{TealAppDriver$expect_no_shiny_error(print_logs = TRUE)}
+    \if{html}{\out{</div>}}
+  }
+  \subsection{Arguments}{
+    \if{html}{\out{<div class="arguments">}}
+    \describe{
+      \item{\code{print_logs}}{(\code{logical}) flag parameter indicating whether to print the App Driver
+logs if shiny errors are found.}
+    }
     \if{html}{\out{</div>}}
   }
 }
