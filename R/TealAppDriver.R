@@ -166,7 +166,7 @@ TealAppDriver <- R6::R6Class( # nolint: object_name.
     #' logs if shiny errors are found.
     expect_no_shiny_error = function(print_logs = TRUE) {
       shiny_errors <- self$get_html(".shiny-output-error:not(.shiny-output-error-validation)")
-      if (print_logs && length(shiny_errors) > 0L) {
+      if (print_logs && !is.null(shiny_errors)) {
         warning(format(self$get_logs()))
       }
       testthat::expect_null(shiny_errors, info = "Shiny error is observed")
