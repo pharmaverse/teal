@@ -245,7 +245,15 @@ is visited because shiny will not trigger server computations when the tab is in
 So, navigate to the module tab you want to test before calling this function.
 Although, this catches errors hidden in the other module tabs if they are already rendered.</p><div class="section">
 <h4 id="usage-3">Usage<a class="anchor" aria-label="anchor" href="#usage-3"></a></h4>
-<p></p><div class="r"><div class="sourceCode"><pre><code><span><span class="va">TealAppDriver</span><span class="op">$</span><span class="fu">expect_no_shiny_error</span><span class="op">(</span><span class="op">)</span></span></code></pre></div><p></p></div>
+<p></p><div class="r"><div class="sourceCode"><pre><code><span><span class="va">TealAppDriver</span><span class="op">$</span><span class="fu">expect_no_shiny_error</span><span class="op">(</span>print_logs <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span></span></code></pre></div><p></p></div>
+</div><p></p><div class="section">
+<h4 id="arguments-3">Arguments<a class="anchor" aria-label="anchor" href="#arguments-3"></a></h4>
+<p></p><div class="arguments"><dl><dt><code>print_logs</code></dt>
+<dd><p>(<code>logical</code>) flag parameter indicating whether to print the App Driver
+logs if shiny errors are found.</p></dd>
+
+
+</dl><p></p></div>
 </div>
 
 </div>
@@ -274,7 +282,7 @@ Although, this catches errors hidden in the other module tabs if they are alread
 <h4 id="usage-6">Usage<a class="anchor" aria-label="anchor" href="#usage-6"></a></h4>
 <p></p><div class="r"><div class="sourceCode"><pre><code><span><span class="va">TealAppDriver</span><span class="op">$</span><span class="fu">set_input</span><span class="op">(</span><span class="va">input_id</span>, <span class="va">value</span>, <span class="va">...</span><span class="op">)</span></span></code></pre></div><p></p></div>
 </div><p></p><div class="section">
-<h4 id="arguments-3">Arguments<a class="anchor" aria-label="anchor" href="#arguments-3"></a></h4>
+<h4 id="arguments-4">Arguments<a class="anchor" aria-label="anchor" href="#arguments-4"></a></h4>
 <p></p><div class="arguments"><dl><dt><code>input_id</code></dt>
 <dd><p>(character) The shiny input id with it's complete name space.</p></dd>
 
@@ -299,7 +307,7 @@ Although, this catches errors hidden in the other module tabs if they are alread
 <h4 id="usage-7">Usage<a class="anchor" aria-label="anchor" href="#usage-7"></a></h4>
 <p></p><div class="r"><div class="sourceCode"><pre><code><span><span class="va">TealAppDriver</span><span class="op">$</span><span class="fu">navigate_teal_tab</span><span class="op">(</span><span class="va">tab</span><span class="op">)</span></span></code></pre></div><p></p></div>
 </div><p></p><div class="section">
-<h4 id="arguments-4">Arguments<a class="anchor" aria-label="anchor" href="#arguments-4"></a></h4>
+<h4 id="arguments-5">Arguments<a class="anchor" aria-label="anchor" href="#arguments-5"></a></h4>
 <p></p><div class="arguments"><dl><dt><code>tab</code></dt>
 <dd><p>(character) Labels of tabs to navigate to.
 Note: Make sure to provide unique labels for the tabs.</p></dd>
@@ -319,7 +327,7 @@ Note: Make sure to provide unique labels for the tabs.</p></dd>
 <h4 id="usage-8">Usage<a class="anchor" aria-label="anchor" href="#usage-8"></a></h4>
 <p></p><div class="r"><div class="sourceCode"><pre><code><span><span class="va">TealAppDriver</span><span class="op">$</span><span class="fu">namespaces</span><span class="op">(</span>is_selector <span class="op">=</span> <span class="cn">FALSE</span><span class="op">)</span></span></code></pre></div><p></p></div>
 </div><p></p><div class="section">
-<h4 id="arguments-5">Arguments<a class="anchor" aria-label="anchor" href="#arguments-5"></a></h4>
+<h4 id="arguments-6">Arguments<a class="anchor" aria-label="anchor" href="#arguments-6"></a></h4>
 <p></p><div class="arguments"><dl><dt><code>is_selector</code></dt>
 <dd><p>(<code>logical(1)</code>) whether <code>ns</code> function should prefix with <code>#</code>.</p></dd>
 
@@ -339,7 +347,7 @@ This function will only access inputs from the name space of the current active 
 <h4 id="usage-9">Usage<a class="anchor" aria-label="anchor" href="#usage-9"></a></h4>
 <p></p><div class="r"><div class="sourceCode"><pre><code><span><span class="va">TealAppDriver</span><span class="op">$</span><span class="fu">get_active_module_input</span><span class="op">(</span><span class="va">input_id</span><span class="op">)</span></span></code></pre></div><p></p></div>
 </div><p></p><div class="section">
-<h4 id="arguments-6">Arguments<a class="anchor" aria-label="anchor" href="#arguments-6"></a></h4>
+<h4 id="arguments-7">Arguments<a class="anchor" aria-label="anchor" href="#arguments-7"></a></h4>
 <p></p><div class="arguments"><dl><dt><code>input_id</code></dt>
 <dd><p>(character) The shiny input id to get the value from.</p></dd>
 
@@ -359,7 +367,7 @@ This function will only access outputs from the name space of the current active
 <h4 id="usage-10">Usage<a class="anchor" aria-label="anchor" href="#usage-10"></a></h4>
 <p></p><div class="r"><div class="sourceCode"><pre><code><span><span class="va">TealAppDriver</span><span class="op">$</span><span class="fu">get_active_module_output</span><span class="op">(</span><span class="va">output_id</span><span class="op">)</span></span></code></pre></div><p></p></div>
 </div><p></p><div class="section">
-<h4 id="arguments-7">Arguments<a class="anchor" aria-label="anchor" href="#arguments-7"></a></h4>
+<h4 id="arguments-8">Arguments<a class="anchor" aria-label="anchor" href="#arguments-8"></a></h4>
 <p></p><div class="arguments"><dl><dt><code>output_id</code></dt>
 <dd><p>(character) The shiny output id to get the value from.</p></dd>
 
@@ -379,7 +387,7 @@ This function will only access outputs from the name space of the current active
 <h4 id="usage-11">Usage<a class="anchor" aria-label="anchor" href="#usage-11"></a></h4>
 <p></p><div class="r"><div class="sourceCode"><pre><code><span><span class="va">TealAppDriver</span><span class="op">$</span><span class="fu">get_active_module_table_output</span><span class="op">(</span><span class="va">table_id</span>, which <span class="op">=</span> <span class="fl">1</span><span class="op">)</span></span></code></pre></div><p></p></div>
 </div><p></p><div class="section">
-<h4 id="arguments-8">Arguments<a class="anchor" aria-label="anchor" href="#arguments-8"></a></h4>
+<h4 id="arguments-9">Arguments<a class="anchor" aria-label="anchor" href="#arguments-9"></a></h4>
 <p></p><div class="arguments"><dl><dt><code>table_id</code></dt>
 <dd><p>(<code>character(1)</code>) The id of the table in the active teal module's name space.</p></dd>
 
@@ -403,7 +411,7 @@ This function will only access plots from the name space of the current active t
 <h4 id="usage-12">Usage<a class="anchor" aria-label="anchor" href="#usage-12"></a></h4>
 <p></p><div class="r"><div class="sourceCode"><pre><code><span><span class="va">TealAppDriver</span><span class="op">$</span><span class="fu">get_active_module_plot_output</span><span class="op">(</span><span class="va">plot_id</span><span class="op">)</span></span></code></pre></div><p></p></div>
 </div><p></p><div class="section">
-<h4 id="arguments-9">Arguments<a class="anchor" aria-label="anchor" href="#arguments-9"></a></h4>
+<h4 id="arguments-10">Arguments<a class="anchor" aria-label="anchor" href="#arguments-10"></a></h4>
 <p></p><div class="arguments"><dl><dt><code>plot_id</code></dt>
 <dd><p>(<code>character(1)</code>) The id of the plot in the active teal module's name space.</p></dd>
 
@@ -423,7 +431,7 @@ This function will only set inputs in the name space of the current active teal 
 <h4 id="usage-13">Usage<a class="anchor" aria-label="anchor" href="#usage-13"></a></h4>
 <p></p><div class="r"><div class="sourceCode"><pre><code><span><span class="va">TealAppDriver</span><span class="op">$</span><span class="fu">set_active_module_input</span><span class="op">(</span><span class="va">input_id</span>, <span class="va">value</span>, <span class="va">...</span><span class="op">)</span></span></code></pre></div><p></p></div>
 </div><p></p><div class="section">
-<h4 id="arguments-10">Arguments<a class="anchor" aria-label="anchor" href="#arguments-10"></a></h4>
+<h4 id="arguments-11">Arguments<a class="anchor" aria-label="anchor" href="#arguments-11"></a></h4>
 <p></p><div class="arguments"><dl><dt><code>input_id</code></dt>
 <dd><p>(character) The shiny input id to get the value from.</p></dd>
 
@@ -474,7 +482,7 @@ This function will only set inputs in the name space of the current active teal 
 <span>  visibility_property <span class="op">=</span> <span class="cn">FALSE</span></span>
 <span><span class="op">)</span></span></code></pre></div><p></p></div>
 </div><p></p><div class="section">
-<h4 id="arguments-11">Arguments<a class="anchor" aria-label="anchor" href="#arguments-11"></a></h4>
+<h4 id="arguments-12">Arguments<a class="anchor" aria-label="anchor" href="#arguments-12"></a></h4>
 <p></p><div class="arguments"><dl><dt><code>selector</code></dt>
 <dd><p>(<code>character(1)</code>) <code>CSS</code> selector to check visibility.
 A <code>CSS</code> id will return only one element if the UI is well formed.</p></dd>
@@ -504,7 +512,7 @@ on <a href="https://developer.mozilla.org/en-US/docs/Web/API/Element/checkVisibi
 <span>  <span class="va">timeout</span></span>
 <span><span class="op">)</span></span></code></pre></div><p></p></div>
 </div><p></p><div class="section">
-<h4 id="arguments-12">Arguments<a class="anchor" aria-label="anchor" href="#arguments-12"></a></h4>
+<h4 id="arguments-13">Arguments<a class="anchor" aria-label="anchor" href="#arguments-13"></a></h4>
 <p></p><div class="arguments"><dl><dt><code>selector</code></dt>
 <dd><p>(<code>character(1)</code>) <code>CSS</code> selector to check visibility.
 if more than one element is found, at least one must be visible for this expectation to
@@ -536,7 +544,7 @@ Defaults to the <code>timeout</code> parameter set during initialization of the 
 <span>  <span class="va">timeout</span></span>
 <span><span class="op">)</span></span></code></pre></div><p></p></div>
 </div><p></p><div class="section">
-<h4 id="arguments-13">Arguments<a class="anchor" aria-label="anchor" href="#arguments-13"></a></h4>
+<h4 id="arguments-14">Arguments<a class="anchor" aria-label="anchor" href="#arguments-14"></a></h4>
 <p></p><div class="arguments"><dl><dt><code>selector</code></dt>
 <dd><p>(<code>character(1)</code>) <code>CSS</code> selector to check visibility.
 if more than one element is found, all of them must be invisible for this expectation to
@@ -562,7 +570,7 @@ Defaults to the <code>timeout</code> parameter set during initialization of the 
 <h4 id="usage-19">Usage<a class="anchor" aria-label="anchor" href="#usage-19"></a></h4>
 <p></p><div class="r"><div class="sourceCode"><pre><code><span><span class="va">TealAppDriver</span><span class="op">$</span><span class="fu">get_active_data_filters</span><span class="op">(</span>dataset_name <span class="op">=</span> <span class="cn">NULL</span><span class="op">)</span></span></code></pre></div><p></p></div>
 </div><p></p><div class="section">
-<h4 id="arguments-14">Arguments<a class="anchor" aria-label="anchor" href="#arguments-14"></a></h4>
+<h4 id="arguments-15">Arguments<a class="anchor" aria-label="anchor" href="#arguments-15"></a></h4>
 <p></p><div class="arguments"><dl><dt><code>dataset_name</code></dt>
 <dd><p>(character) The name of the dataset to get the filter variables from.
 If <code>NULL</code>, the filter variables for all the datasets will be returned in a list.</p></dd>
@@ -579,7 +587,7 @@ If <code>NULL</code>, the filter variables for all the datasets will be returned
 <h4 id="usage-20">Usage<a class="anchor" aria-label="anchor" href="#usage-20"></a></h4>
 <p></p><div class="r"><div class="sourceCode"><pre><code><span><span class="va">TealAppDriver</span><span class="op">$</span><span class="fu">add_filter_var</span><span class="op">(</span><span class="va">dataset_name</span>, <span class="va">var_name</span>, <span class="va">...</span><span class="op">)</span></span></code></pre></div><p></p></div>
 </div><p></p><div class="section">
-<h4 id="arguments-15">Arguments<a class="anchor" aria-label="anchor" href="#arguments-15"></a></h4>
+<h4 id="arguments-16">Arguments<a class="anchor" aria-label="anchor" href="#arguments-16"></a></h4>
 <p></p><div class="arguments"><dl><dt><code>dataset_name</code></dt>
 <dd><p>(character) The name of the dataset to add the filter variable to.</p></dd>
 
@@ -604,7 +612,7 @@ If <code>NULL</code>, the filter variables for all the datasets will be returned
 <h4 id="usage-21">Usage<a class="anchor" aria-label="anchor" href="#usage-21"></a></h4>
 <p></p><div class="r"><div class="sourceCode"><pre><code><span><span class="va">TealAppDriver</span><span class="op">$</span><span class="fu">remove_filter_var</span><span class="op">(</span>dataset_name <span class="op">=</span> <span class="cn">NULL</span>, var_name <span class="op">=</span> <span class="cn">NULL</span><span class="op">)</span></span></code></pre></div><p></p></div>
 </div><p></p><div class="section">
-<h4 id="arguments-16">Arguments<a class="anchor" aria-label="anchor" href="#arguments-16"></a></h4>
+<h4 id="arguments-17">Arguments<a class="anchor" aria-label="anchor" href="#arguments-17"></a></h4>
 <p></p><div class="arguments"><dl><dt><code>dataset_name</code></dt>
 <dd><p>(character) The name of the dataset to remove the filter variable from.
 If <code>NULL</code>, all the filter variables will be removed.</p></dd>
@@ -628,7 +636,7 @@ If <code>NULL</code>, all the filter variables of the dataset will be removed.</
 <h4 id="usage-22">Usage<a class="anchor" aria-label="anchor" href="#usage-22"></a></h4>
 <p></p><div class="r"><div class="sourceCode"><pre><code><span><span class="va">TealAppDriver</span><span class="op">$</span><span class="fu">set_active_filter_selection</span><span class="op">(</span><span class="va">dataset_name</span>, <span class="va">var_name</span>, <span class="va">input</span>, <span class="va">...</span><span class="op">)</span></span></code></pre></div><p></p></div>
 </div><p></p><div class="section">
-<h4 id="arguments-17">Arguments<a class="anchor" aria-label="anchor" href="#arguments-17"></a></h4>
+<h4 id="arguments-18">Arguments<a class="anchor" aria-label="anchor" href="#arguments-18"></a></h4>
 <p></p><div class="arguments"><dl><dt><code>dataset_name</code></dt>
 <dd><p>(character) The name of the dataset to set the filter value for.</p></dd>
 
@@ -656,7 +664,7 @@ If <code>NULL</code>, all the filter variables of the dataset will be removed.</
 <h4 id="usage-23">Usage<a class="anchor" aria-label="anchor" href="#usage-23"></a></h4>
 <p></p><div class="r"><div class="sourceCode"><pre><code><span><span class="va">TealAppDriver</span><span class="op">$</span><span class="fu">get_attr</span><span class="op">(</span><span class="va">selector</span>, <span class="va">attribute</span><span class="op">)</span></span></code></pre></div><p></p></div>
 </div><p></p><div class="section">
-<h4 id="arguments-18">Arguments<a class="anchor" aria-label="anchor" href="#arguments-18"></a></h4>
+<h4 id="arguments-19">Arguments<a class="anchor" aria-label="anchor" href="#arguments-19"></a></h4>
 <p></p><div class="arguments"><dl><dt><code>selector</code></dt>
 <dd><p>(<code>character(1)</code>) specifying the selector to be used to get the content of a specific node.</p></dd>
 
@@ -678,7 +686,7 @@ If <code>NULL</code>, all the filter variables of the dataset will be removed.</
 <h4 id="usage-24">Usage<a class="anchor" aria-label="anchor" href="#usage-24"></a></h4>
 <p></p><div class="r"><div class="sourceCode"><pre><code><span><span class="va">TealAppDriver</span><span class="op">$</span><span class="fu">get_html_rvest</span><span class="op">(</span><span class="va">selector</span><span class="op">)</span></span></code></pre></div><p></p></div>
 </div><p></p><div class="section">
-<h4 id="arguments-19">Arguments<a class="anchor" aria-label="anchor" href="#arguments-19"></a></h4>
+<h4 id="arguments-20">Arguments<a class="anchor" aria-label="anchor" href="#arguments-20"></a></h4>
 <p></p><div class="arguments"><dl><dt><code>selector</code></dt>
 <dd><p><code>(character(1))</code> passed to <code>get_html</code>.</p></dd>
 
@@ -717,7 +725,7 @@ providing a more flexible interface for waiting on different types of values wit
 <span>  <span class="va">...</span></span>
 <span><span class="op">)</span></span></code></pre></div><p></p></div>
 </div><p></p><div class="section">
-<h4 id="arguments-20">Arguments<a class="anchor" aria-label="anchor" href="#arguments-20"></a></h4>
+<h4 id="arguments-21">Arguments<a class="anchor" aria-label="anchor" href="#arguments-21"></a></h4>
 <p></p><div class="arguments"><dl><dt><code>input, output, export</code></dt>
 <dd><p>A name of an input, output, or export value.
 Only one of these parameters may be used.</p></dd>

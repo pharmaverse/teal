@@ -13,6 +13,8 @@
 
 #### Miscellaneous
 
+- Prints `shinytest2` app driver logs when `expect_no_shiny_error` finds
+  errors ([\#1767](https://github.com/pharmaverse/teal/issues/1767)).
 - Added missing `@return` and `@examples` to documentation pages and hid
   internal helpers from the reference with `@noRd`
   ([\#1743](https://github.com/pharmaverse/teal/issues/1743)).

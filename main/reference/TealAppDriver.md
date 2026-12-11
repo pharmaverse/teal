@@ -231,7 +231,14 @@ rendered.
 
 #### Usage
 
-    TealAppDriver$expect_no_shiny_error()
+    TealAppDriver$expect_no_shiny_error(print_logs = TRUE)
+
+#### Arguments
+
+- `print_logs`:
+
+  (`logical`) flag parameter indicating whether to print the App Driver
+  logs if shiny errors are found.
 
 ------------------------------------------------------------------------
 
