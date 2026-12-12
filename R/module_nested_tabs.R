@@ -28,6 +28,12 @@
 #' one can run at any given time. This makes the app more efficient by reducing unnecessary
 #' computations on server side.
 #'
+#' ### Lazy module UI (`teal.lazy_module_ui` option)
+#'
+#' With `teal.lazy_module_ui = TRUE` (default), a module that is not active at start-up gets a placeholder.
+#' Its UI is rendered the first time the module is opened.
+#' Set the option to `FALSE` to build every module UI at start-up.
+#'
 #' @name module_teal_module
 #'
 #' @inheritParams module_teal
@@ -259,6 +265,23 @@ srv_teal_module <- function(id,
 .ui_teal_module.teal_module <- function(id, modules, active_module_id) {
   ns <- NS(id)
   args <- c(list(id = ns("module")), modules$ui_args)
+  lazy_ui <- isTRUE(getOption("teal.lazy_module_ui", TRUE))
+  is_active_module <- identical(modules$path, active_module_id)
+
+  module_content <- if (!lazy_ui) {
+    do.call(what = modules$ui, args = args, quote = TRUE)
+  } else if (!is_active_module) {
+    uiOutput(ns("lazy_ui"))
+  } else {
+    tryCatch(
+      tagList(
+        do.call(what = modules$ui, args = args, quote = TRUE),
+        .lazy_ui_ready_input(ns("lazy_ui_ready"))
+      ),
+      error = function(e) uiOutput(ns("lazy_ui_inner")) # rendered on the server once the module is active
+    )
+  }
+
   ui_teal <- tags$div(
     shinyjs::hidden(
       tags$div(
@@ -276,7 +299,7 @@ srv_teal_module <- function(id,
         class = "teal_validated",
         ui_check_module_datanames(ns("validate_datanames"))
       ),
-      do.call(what = modules$ui, args = args, quote = TRUE)
+      module_content
     )
   )
   container_id <- ns("wrapper")
@@ -484,6 +507,7 @@ srv_teal_module <- function(id,
   moduleServer(id = id, module = function(input, output, session) {
     module_out <- reactiveVal()
     module_id <- modules$path
+    lazy_ui_enabled <- isTRUE(getOption("teal.lazy_module_ui", TRUE))
     is_active <- reactive({
       identical(data_load_status(), "ok") && identical(module_id, active_module_id())
     })
@@ -505,7 +529,34 @@ srv_teal_module <- function(id,
     #   and if it is not set, then it won't be available in the srv_filter_panel
     srv_module_filter_manager(modules$label, module_fd = datasets, slices_global = slices_global)
 
+    if (lazy_ui_enabled) {
+      ui_args <- c(list(id = session$ns("module")), modules$ui_args)
+      ready_input <- .lazy_ui_ready_input(session$ns("lazy_ui_ready"))
+      setBookmarkExclude("lazy_ui_ready")
+      module_ui <- function() {
+        tagList(
+          do.call(what = modules$ui, args = ui_args, quote = TRUE),
+          ready_input
+        )
+      }
+      .call_once_when(
+        identical(module_id, active_module_id()),
+        {
+          output$lazy_ui <- renderUI({
+            tryCatch(
+              module_ui(),
+              error = function(e) shiny::uiOutput(session$ns("lazy_ui_inner"))
+            )
+          })
+        }
+      )
+    }
+
     .call_once_when(is_active(), {
+      if (lazy_ui_enabled) {
+        output$lazy_ui_inner <- renderUI(module_ui())
+      }
+
       filtered_teal_data <- srv_filter_data(
         "filter_panel",
         datasets = datasets,
@@ -573,7 +624,13 @@ srv_teal_module <- function(id,
 
       # Call modules.
       obs_module <- .call_once_when(
-        !is.null(module_teal_data()),
+        {
+          data_ready <- !is.null(module_teal_data())
+          # shiny::testServer() has no client to send `lazy_ui_ready`.
+          ui_ready <- !lazy_ui_enabled || inherits(session$rootScope(), "MockShinySession") ||
+            !is.null(input$lazy_ui_ready)
+          data_ready && ui_ready
+        },
         ignoreNULL = TRUE,
         handlerExpr = {
           out <- .call_teal_module(modules, datasets, module_teal_data, reporter)
@@ -670,4 +727,17 @@ srv_teal_module <- function(id,
     style = "color: var(--bs-secondary); font-size: large; opacity: 0.6; margin: 0 0.5em 0.5em 0.5em;",
     paste("Home", module$path, sep = " / ")
   )
+}
+
+#' Hidden input marking that a lazily rendered module UI is bound
+#'
+#' Shiny binds all inputs of inserted UI before it sends their values to the server, so receiving
+#' the value of this input means that every input of the module UI is bound.
+#'
+#' @param input_id (`character(1)`) namespaced id of the input.
+#' @return `shiny.tag`
+#' @noRd
+.lazy_ui_ready_input <- function(input_id) {
+  checkmate::assert_string(input_id)
+  tags$input(id = input_id, type = "text", value = "ready", hidden = NA, tabindex = "-1", `aria-hidden` = "true")
 }
