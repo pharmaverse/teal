@@ -533,18 +533,12 @@ srv_teal_module <- function(id,
       ui_args <- c(list(id = session$ns("module")), modules$ui_args)
       ready_input <- .lazy_ui_ready_input(session$ns("lazy_ui_ready"))
       setBookmarkExclude("lazy_ui_ready")
-      module_ui <- function() {
-        tagList(
-          do.call(what = modules$ui, args = ui_args, quote = TRUE),
-          ready_input
-        )
-      }
       .call_once_when(
         identical(module_id, active_module_id()),
         {
           output$lazy_ui <- renderUI({
             tryCatch(
-              module_ui(),
+              tagList(do.call(what = modules$ui, args = ui_args, quote = TRUE), ready_input),
               error = function(e) shiny::uiOutput(session$ns("lazy_ui_inner"))
             )
           })
@@ -554,7 +548,7 @@ srv_teal_module <- function(id,
 
     .call_once_when(is_active(), {
       if (lazy_ui_enabled) {
-        output$lazy_ui_inner <- renderUI(module_ui())
+        output$lazy_ui_inner <- renderUI(tagList(do.call(what = modules$ui, args = ui_args, quote = TRUE), ready_input))
       }
 
       filtered_teal_data <- srv_filter_data(
