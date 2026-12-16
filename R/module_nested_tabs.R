@@ -264,21 +264,7 @@ srv_teal_module <- function(id,
 #' @noRd
 .ui_teal_module.teal_module <- function(id, modules, active_module_id) {
   ns <- NS(id)
-  args <- c(list(id = ns("module")), modules$ui_args)
   lazy_ui <- isTRUE(getOption("teal.lazy_module_ui", TRUE))
-  is_active_module <- identical(modules$path, active_module_id)
-
-  module_content <- if (!lazy_ui) {
-    do.call(what = modules$ui, args = args, quote = TRUE)
-  } else if (!is_active_module) {
-    uiOutput(ns("lazy_ui"))
-  } else {
-    tryCatch(
-      tagList(do.call(what = modules$ui, args = args, quote = TRUE), .lazy_ui_ready_input(ns("lazy_ui_ready"))),
-      error = function(e) uiOutput(ns("lazy_ui"))
-    )
-  }
-
   ui_teal <- tags$div(
     shinyjs::hidden(
       tags$div(
@@ -296,7 +282,11 @@ srv_teal_module <- function(id,
         class = "teal_validated",
         ui_check_module_datanames(ns("validate_datanames"))
       ),
-      module_content
+      if (lazy_ui && !identical(modules$path, active_module_id)) {
+        uiOutput(ns("lazy_ui"))
+      } else {
+        tryCatch(.ui_teal_module_content(modules, ns, lazy_ui), error = function(e) uiOutput(ns("lazy_ui_inner")))
+      }
     )
   )
   container_id <- ns("wrapper")
@@ -531,15 +521,9 @@ srv_teal_module <- function(id,
     }
 
     .call_once_when(is_active(), {
-      if (lazy_ui_enabled) {
-        output$lazy_ui <- renderUI({
-          args <- c(list(id = session$ns("module")), modules$ui_args)
-          tagList(
-            do.call(what = modules$ui, args = args, quote = TRUE),
-            .lazy_ui_ready_input(session$ns("lazy_ui_ready"))
-          )
-        })
-      }
+      # renderUI() shows an error in ui() as an output error, so it needs no tryCatch().
+      if (lazy_ui_enabled) output$lazy_ui <- renderUI(.ui_teal_module_content(modules, session$ns, TRUE))
+      output$lazy_ui_inner <- renderUI(.ui_teal_module_content(modules, session$ns, lazy_ui_enabled))
 
       filtered_teal_data <- srv_filter_data(
         "filter_panel",
@@ -713,15 +697,23 @@ srv_teal_module <- function(id,
   )
 }
 
-#' Hidden input marking that a lazily rendered module UI is bound
+#' Module UI, followed by a hidden input marking that it is bound when `lazy_ui` is `TRUE`
 #'
 #' Shiny binds all inputs of inserted UI before it sends their values to the server, so receiving
 #' the value of this input means that every input of the module UI is bound.
 #'
-#' @param input_id (`character(1)`) namespaced id of the input.
-#' @return `shiny.tag`
+#' @param modules (`teal_module`)
+#' @param ns (`function`) namespace function of the module.
+#' @param lazy_ui (`logical(1)`) whether to add the hidden input.
+#' @return `shiny.tag.list`
 #' @noRd
-.lazy_ui_ready_input <- function(input_id) {
-  checkmate::assert_string(input_id)
-  tags$input(id = input_id, type = "text", value = "ready", hidden = NA, tabindex = "-1", `aria-hidden` = "true")
+.ui_teal_module_content <- function(modules, ns, lazy_ui) {
+  tagList(
+    do.call(what = modules$ui, args = c(list(id = ns("module")), modules$ui_args), quote = TRUE),
+    if (lazy_ui) {
+      tags$input(
+        id = ns("lazy_ui_ready"), type = "text", value = "ready", hidden = NA, tabindex = "-1", `aria-hidden` = "true"
+      )
+    }
+  )
 }
