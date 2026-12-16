@@ -31,15 +31,6 @@ describe("teal.lazy_module_ui = TRUE (default)", {
     expect_match(html, "REAL_MODULE_UI", fixed = TRUE)
     expect_match(html, "x-lazy_ui_ready", fixed = TRUE)
   })
-
-  it("falls back to a server-side placeholder when the active module ui function fails", {
-    withr::local_options(teal.lazy_module_ui = TRUE)
-    mod <- modules(lazy_test_module(ui = function(id) stop("ui failed")))$children[[1]]
-
-    html <- expect_no_error(render_module_ui(mod))
-    expect_match(html, "id=\"x-lazy_ui_inner\"", fixed = TRUE)
-    expect_no_match(html, "lazy_ui_ready", fixed = TRUE)
-  })
 })
 
 describe("teal.lazy_module_ui = FALSE", {

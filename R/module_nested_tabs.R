@@ -273,13 +273,7 @@ srv_teal_module <- function(id,
   } else if (!is_active_module) {
     uiOutput(ns("lazy_ui"))
   } else {
-    tryCatch(
-      tagList(
-        do.call(what = modules$ui, args = args, quote = TRUE),
-        .lazy_ui_ready_input(ns("lazy_ui_ready"))
-      ),
-      error = function(e) uiOutput(ns("lazy_ui_inner")) # rendered on the server once the module is active
-    )
+    tagList(do.call(what = modules$ui, args = args, quote = TRUE), .lazy_ui_ready_input(ns("lazy_ui_ready")))
   }
 
   ui_teal <- tags$div(
@@ -530,25 +524,18 @@ srv_teal_module <- function(id,
     srv_module_filter_manager(modules$label, module_fd = datasets, slices_global = slices_global)
 
     if (lazy_ui_enabled) {
-      ui_args <- c(list(id = session$ns("module")), modules$ui_args)
-      ready_input <- .lazy_ui_ready_input(session$ns("lazy_ui_ready"))
       setBookmarkExclude("lazy_ui_ready")
-      .call_once_when(
-        identical(module_id, active_module_id()),
-        {
-          output$lazy_ui <- renderUI({
-            tryCatch(
-              tagList(do.call(what = modules$ui, args = ui_args, quote = TRUE), ready_input),
-              error = function(e) shiny::uiOutput(session$ns("lazy_ui_inner"))
-            )
-          })
-        }
-      )
     }
 
     .call_once_when(is_active(), {
       if (lazy_ui_enabled) {
-        output$lazy_ui_inner <- renderUI(tagList(do.call(what = modules$ui, args = ui_args, quote = TRUE), ready_input))
+        output$lazy_ui <- renderUI({
+          args <- c(list(id = session$ns("module")), modules$ui_args)
+          tagList(
+            do.call(what = modules$ui, args = args, quote = TRUE),
+            .lazy_ui_ready_input(session$ns("lazy_ui_ready"))
+          )
+        })
       }
 
       filtered_teal_data <- srv_filter_data(
