@@ -273,7 +273,10 @@ srv_teal_module <- function(id,
   } else if (!is_active_module) {
     uiOutput(ns("lazy_ui"))
   } else {
-    tagList(do.call(what = modules$ui, args = args, quote = TRUE), .lazy_ui_ready_input(ns("lazy_ui_ready")))
+    tryCatch(
+      tagList(do.call(what = modules$ui, args = args, quote = TRUE), .lazy_ui_ready_input(ns("lazy_ui_ready"))),
+      error = function(e) uiOutput(ns("lazy_ui"))
+    )
   }
 
   ui_teal <- tags$div(
