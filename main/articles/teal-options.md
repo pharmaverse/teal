@@ -257,6 +257,21 @@ tab.
 
 Default: `FALSE`.
 
+#### `teal.lazy_module_ui` (`logical`)
+
+[![Experimental](https://lifecycle.r-lib.org/articles/figures/lifecycle-experimental.svg)](https://lifecycle.r-lib.org/articles/stages.html#experimental)
+
+This option controls when the UI of a module is built. When `TRUE`, only
+the UI of the module that is active when the app starts is built with
+the page. The UI of every other module is built the first time the
+module is opened. The module server starts once that UI is bound. This
+makes the initial page smaller and apps with many modules start faster.
+Inputs restored from a bookmark are applied when the module is opened.
+Set it to `FALSE` to build the UI of every module when the app starts,
+as in earlier versions.
+
+Default: `TRUE`.
+
 #### `teal.snapshot_manager.enable` (`logical`)
 
 This option controls whether the Snapshot Manager panel (the camera icon

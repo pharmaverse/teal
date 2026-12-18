@@ -10,6 +10,9 @@
   output ([\#1733](https://github.com/pharmaverse/teal/issues/1733)).
 - Add support for function argument in `TealAppDriver$new(app)`
   ([\#1753](https://github.com/pharmaverse/teal/issues/1753)).
+- Reduced loading time by building the UI of a module only when it is
+  first opened; revert with `options(teal.lazy_module_ui = FALSE)`
+  ([\#1763](https://github.com/pharmaverse/teal/issues/1763)).
 
 #### Miscellaneous
 
