@@ -28,6 +28,12 @@
 #' one can run at any given time. This makes the app more efficient by reducing unnecessary
 #' computations on server side.
 #'
+#' ### Lazy module UI (`teal.lazy_module_ui` option)
+#'
+#' With `teal.lazy_module_ui = TRUE` (default), a module that is not active at start-up gets a placeholder.
+#' Its UI is rendered the first time the module is opened.
+#' Set the option to `FALSE` to build every module UI at start-up.
+#'
 #' @name module_teal_module
 #'
 #' @inheritParams module_teal
@@ -258,7 +264,7 @@ srv_teal_module <- function(id,
 #' @noRd
 .ui_teal_module.teal_module <- function(id, modules, active_module_id) {
   ns <- NS(id)
-  args <- c(list(id = ns("module")), modules$ui_args)
+  lazy_ui <- isTRUE(getOption("teal.lazy_module_ui", TRUE))
   ui_teal <- tags$div(
     shinyjs::hidden(
       tags$div(
@@ -276,7 +282,11 @@ srv_teal_module <- function(id,
         class = "teal_validated",
         ui_check_module_datanames(ns("validate_datanames"))
       ),
-      do.call(what = modules$ui, args = args, quote = TRUE)
+      if (lazy_ui && !identical(modules$path, active_module_id)) {
+        uiOutput(ns("lazy_ui"))
+      } else {
+        tryCatch(.ui_teal_module_content(modules, ns, lazy_ui), error = function(e) uiOutput(ns("lazy_ui_inner")))
+      }
     )
   )
   container_id <- ns("wrapper")
@@ -484,6 +494,7 @@ srv_teal_module <- function(id,
   moduleServer(id = id, module = function(input, output, session) {
     module_out <- reactiveVal()
     module_id <- modules$path
+    lazy_ui_enabled <- isTRUE(getOption("teal.lazy_module_ui", TRUE))
     is_active <- reactive({
       identical(data_load_status(), "ok") && identical(module_id, active_module_id())
     })
@@ -505,7 +516,15 @@ srv_teal_module <- function(id,
     #   and if it is not set, then it won't be available in the srv_filter_panel
     srv_module_filter_manager(modules$label, module_fd = datasets, slices_global = slices_global)
 
+    if (lazy_ui_enabled) {
+      setBookmarkExclude("lazy_ui_ready")
+    }
+
     .call_once_when(is_active(), {
+      # renderUI() shows an error in ui() as an output error, so it needs no tryCatch().
+      if (lazy_ui_enabled) output$lazy_ui <- renderUI(.ui_teal_module_content(modules, session$ns, TRUE))
+      output$lazy_ui_inner <- renderUI(.ui_teal_module_content(modules, session$ns, lazy_ui_enabled))
+
       filtered_teal_data <- srv_filter_data(
         "filter_panel",
         datasets = datasets,
@@ -573,7 +592,13 @@ srv_teal_module <- function(id,
 
       # Call modules.
       obs_module <- .call_once_when(
-        !is.null(module_teal_data()),
+        {
+          data_ready <- !is.null(module_teal_data())
+          # shiny::testServer() has no client to send `lazy_ui_ready`.
+          ui_ready <- !lazy_ui_enabled || inherits(session$rootScope(), "MockShinySession") ||
+            !is.null(input$lazy_ui_ready)
+          data_ready && ui_ready
+        },
         ignoreNULL = TRUE,
         handlerExpr = {
           out <- .call_teal_module(modules, datasets, module_teal_data, reporter)
@@ -669,5 +694,26 @@ srv_teal_module <- function(id,
   tags$div(
     style = "color: var(--bs-secondary); font-size: large; opacity: 0.6; margin: 0 0.5em 0.5em 0.5em;",
     paste("Home", module$path, sep = " / ")
+  )
+}
+
+#' Module UI, followed by a hidden input marking that it is bound when `lazy_ui` is `TRUE`
+#'
+#' Shiny binds all inputs of inserted UI before it sends their values to the server, so receiving
+#' the value of this input means that every input of the module UI is bound.
+#'
+#' @param modules (`teal_module`)
+#' @param ns (`function`) namespace function of the module.
+#' @param lazy_ui (`logical(1)`) whether to add the hidden input.
+#' @return `shiny.tag.list`
+#' @noRd
+.ui_teal_module_content <- function(modules, ns, lazy_ui) {
+  tagList(
+    do.call(what = modules$ui, args = c(list(id = ns("module")), modules$ui_args), quote = TRUE),
+    if (lazy_ui) {
+      tags$input(
+        id = ns("lazy_ui_ready"), type = "text", value = "ready", hidden = NA, tabindex = "-1", `aria-hidden` = "true"
+      )
+    }
   )
 }
