@@ -56,6 +56,18 @@ srv_data_summary <- function(id, data) {
         } else {
           is_unsupported <- apply(summary_table(), 1, function(x) all(is.na(x[-1])))
           summary_table_out[is.na(summary_table_out)] <- ""
+          # child datasets (those with a parent in the join keys) are indented
+          joinkeys <- teal.data::join_keys(data())
+          child_datanames <- summary_table()$dataname[
+            vapply(
+              summary_table()$dataname,
+              function(dataname) {
+                dataname %in% names(data()) &&
+                  length(teal.data::parent(joinkeys, dataname)) > 0
+              },
+              logical(1)
+            )
+          ]
           body_html <- apply(
             summary_table_out,
             1,
@@ -64,7 +76,10 @@ srv_data_summary <- function(id, data) {
               if (is_supported) {
                 tags$tr(
                   tagList(
-                    tags$td(x[1]),
+                    tags$td(
+                      x[1],
+                      style = if (x[1] %in% child_datanames) "padding-left: 2em;"
+                    ),
                     lapply(x[-1], tags$td)
                   )
                 )

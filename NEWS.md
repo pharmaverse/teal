@@ -5,6 +5,7 @@
 * Exported `select_decorators()` to help module developers resolve the decorators applied to a specific output (#1733).
 * Add support for function argument in `TealAppDriver$new(app)` (#1753).
 * Reduced loading time by building the UI of a module only when it is first opened; revert with `options(teal.lazy_module_ui = FALSE)` (#1763).
+* Child datasets are now indented in the data summary table, so the parent/child structure of the datasets is easier to see (#1407).
 
 ### Miscellaneous
 
