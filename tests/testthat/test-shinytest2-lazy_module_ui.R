@@ -119,6 +119,32 @@ test_that("e2e: with lazy module UI switching back keeps the module state", {
   expect_identical(app$get_text("#teal-teal_modules-nav-module_1-module-echo"), "echo:7")
 })
 
+module_shell_exists <- function(app, module_id) {
+  app$get_js(sprintf(
+    "document.querySelector('#teal-teal_modules-nav-%s-wrapper .teal-sidebar') !== null",
+    module_id
+  ))
+}
+
+test_that("e2e: with lazy module UI the module shell is built on first activation and its sidebar works", {
+  skip_if_too_deep(5)
+  app <- lazy_app(lazy = TRUE)
+  on.exit(app$stop())
+
+  expect_true(module_shell_exists(app, "module_1"))
+  expect_false(module_shell_exists(app, "module_2"))
+
+  app$navigate_teal_tab("Module 2")
+  app$wait_for_idle()
+
+  expect_true(module_shell_exists(app, "module_2"))
+  expect_true(app$get_js(
+    "document.querySelector('#teal-teal_modules-nav-module_2-wrapper > .bslib-sidebar-layout > .sidebar-toggle-buttons')
+      !== null"
+  ))
+  expect_match(app$get_text("#teal-teal_modules-nav-module_2-data_summary-table"), "iris", fixed = TRUE)
+})
+
 test_that("e2e: without lazy module UI all module UIs are rendered at startup", {
   skip_if_too_deep(5)
   app <- lazy_app(lazy = FALSE)
