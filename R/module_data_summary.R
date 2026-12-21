@@ -134,8 +134,34 @@ srv_data_summary <- function(id, data) {
 #' @noRd
 get_filter_overview_wrapper <- function(teal_data) {
   # Sort datanames in topological order
-  datanames <- names(teal_data())
-  joinkeys <- teal.data::join_keys(teal_data())
+  datanames <- names(teal_data())
+  joinkeys <- teal.data::join_keys(teal_data())
+  # Keep children directly below their parent, so the indentation in the
+  # summary table cannot suggest a different parent when an unrelated
+  # dataset would otherwise fall between a parent and its child.
+  ordered_datanames <- character()
+  visit_dataname <- function(dataname) {
+    if (dataname %in% ordered_datanames) {
+      return(invisible(NULL))
+    }
+    ordered_datanames <<- c(ordered_datanames, dataname)
+    children <- datanames[vapply(
+      datanames,
+      function(x) identical(teal.data::parent(joinkeys, x), dataname),
+      logical(1)
+    )]
+    for (child in children) {
+      visit_dataname(child)
+    }
+    invisible(NULL)
+  }
+  for (dataname in datanames) {
+    parent <- teal.data::parent(joinkeys, dataname)
+    if (length(parent) == 0 || !parent %in% datanames) {
+      visit_dataname(dataname)
+    }
+  }
+  datanames <- ordered_datanames
 
   current_data_objs <- sapply(
     datanames,

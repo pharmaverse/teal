@@ -76,6 +76,31 @@ testthat::test_that("e2e: data summary table displays datasets by topological_so
   app$stop()
 })
 
+testthat::test_that("e2e: data summary table keeps children directly below their parent", {
+  skip_if_too_deep(5)
+
+  data <- teal.data::teal_data(
+    ADSL = data.frame(USUBJID = c("1", "2")),
+    ADAE = data.frame(USUBJID = c("1", "1", "2")),
+    ADVS = data.frame(USUBJID = c("1", "2", "2")),
+    ADLB = data.frame(USUBJID = c("1", "2"))
+  )
+
+  teal.data::join_keys(data) <- teal.data::join_keys(
+    teal.data::join_key("ADSL", "ADAE", keys = "USUBJID"),
+    teal.data::join_key("ADSL", "ADVS", keys = "USUBJID")
+  )
+
+  app <- TealAppDriver$new(init(data = data, modules = example_module()))
+
+  testthat::expect_identical(
+    as.data.frame(app$get_active_data_summary_table())[["Data Name"]],
+    c("ADSL", "ADAE", "ADVS", "ADLB")
+  )
+
+  app$stop()
+})
+
 testthat::test_that("e2e: data summary table is displayed with 3 columns for data with join keys", {
   skip_if_too_deep(5)
 
