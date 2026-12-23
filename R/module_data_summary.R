@@ -173,30 +173,35 @@ get_filter_overview_array <- function(current_data,
                                       initial_data,
                                       dataname,
                                       subject_keys) {
-  if (length(subject_keys) == 0) {
-    data.frame(
-      dataname = dataname,
-      obs = if (!is.null(initial_data)) {
-        sprintf("%s/%s", nrow(current_data), nrow(initial_data))
-      } else {
-        nrow(current_data)
-      }
-    )
+  obs <- if (!is.null(initial_data)) {
+    sprintf("%s/%s", nrow(current_data), nrow(initial_data))
   } else {
-    data.frame(
-      dataname = dataname,
-      obs = if (!is.null(initial_data)) {
-        sprintf("%s/%s", nrow(current_data), nrow(initial_data))
-      } else {
-        nrow(current_data)
-      },
-      subjects = if (!is.null(initial_data)) {
-        sprintf("%s/%s", nrow(unique(current_data[subject_keys])), nrow(unique(initial_data[subject_keys])))
-      } else {
-        nrow(unique(current_data[subject_keys]))
-      }
-    )
+    nrow(current_data)
   }
+  out <- data.frame(dataname = dataname, obs = obs)
+  if (length(subject_keys) > 0) {
+    out$subjects <- if (!is.null(initial_data)) {
+      sprintf(
+        "%s/%s",
+        .get_n_subjects(current_data, subject_keys),
+        .get_n_subjects(initial_data, subject_keys)
+      )
+    } else {
+      .get_n_subjects(current_data, subject_keys)
+    }
+  }
+  out
+}
+
+#' @rdname module_data_summary
+#' @noRd
+.get_n_subjects <- function(data, subject_keys) {
+  unique_subjects <- unique(data[subject_keys])
+  n <- nrow(unique_subjects)
+  if (isTRUE(is.na(n))) {
+    n <- nrow(as.data.frame(unique_subjects))
+  }
+  n
 }
 
 #' @rdname module_data_summary
