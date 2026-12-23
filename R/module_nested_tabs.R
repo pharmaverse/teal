@@ -30,8 +30,8 @@
 #'
 #' ### Lazy module UI (`teal.lazy_module_ui` option)
 #'
-#' With `teal.lazy_module_ui = TRUE` (default), a module that is not active at start-up gets a placeholder.
-#' Its UI is rendered the first time the module is opened.
+#' With `teal.lazy_module_ui = TRUE` (default), a module that is not active at start-up gets an empty tab pane.
+#' Its shell (sidebar, data summary, filter panel, buttons) and its UI are rendered the first time it is opened.
 #' Set the option to `FALSE` to build every module UI at start-up.
 #'
 #' @name module_teal_module
@@ -283,7 +283,7 @@ srv_teal_module <- function(id,
         ui_check_module_datanames(ns("validate_datanames"))
       ),
       if (lazy_ui && !identical(modules$path, active_module_id)) {
-        uiOutput(ns("lazy_ui"))
+        NULL # skipped: this tab pane is replaced below and rendered in the server when the module is opened
       } else {
         tryCatch(.ui_teal_module_content(modules, ns, lazy_ui), error = function(e) uiOutput(ns("lazy_ui_inner")))
       }
@@ -302,6 +302,10 @@ srv_teal_module <- function(id,
       modules$label
     )
   )
+
+  if (lazy_ui && !identical(module_id, active_module_id)) {
+    return(list(link = link, tab_pane = uiOutput(container_id, class = c("tab-pane", "teal_module"))))
+  }
 
   tab_pane <- div(
     id = container_id,
@@ -522,7 +526,12 @@ srv_teal_module <- function(id,
 
     .call_once_when(is_active(), {
       # renderUI() shows an error in ui() as an output error, so it needs no tryCatch().
-      if (lazy_ui_enabled) output$lazy_ui <- renderUI(.ui_teal_module_content(modules, session$ns, TRUE))
+      if (lazy_ui_enabled) {
+        # The tab pane of a module that was not active at start-up is built here, as for an active module.
+        tab_pane <- .ui_teal_module.teal_module(session$ns(NULL), modules, active_module_id = modules$path)$tab_pane
+        if (is.null(reporter)) tab_pane <- htmltools::tagQuery(tab_pane)$find(".report_add_wrapper")$remove()$allTags()
+        output$wrapper <- renderUI(tab_pane$children)
+      }
       output$lazy_ui_inner <- renderUI(.ui_teal_module_content(modules, session$ns, lazy_ui_enabled))
 
       filtered_teal_data <- srv_filter_data(
