@@ -2588,6 +2588,84 @@ testthat::describe("srv_teal summary table", {
       }
     )
   })
+
+  it("displays Subjects total count when initial data is a lazy dataset with NA nrow after unique()", {
+    registerS3method(
+      "dim",
+      "teal_test_lazy_table",
+      function(x) dim(unclass(x)$data)
+    )
+    registerS3method(
+      "[",
+      "teal_test_lazy_table",
+      function(x, i, ...) {
+        structure(list(data = unclass(x)$data[i]), class = "teal_test_lazy_query")
+      }
+    )
+    registerS3method(
+      "as.data.frame",
+      "teal_test_lazy_table",
+      function(x, ...) unclass(x)$data
+    )
+    registerS3method(
+      "unique",
+      "teal_test_lazy_query",
+      function(x, ...) {
+        structure(list(data = unique(unclass(x)$data)), class = "teal_test_lazy_query")
+      }
+    )
+    registerS3method(
+      "dim",
+      "teal_test_lazy_query",
+      function(x) c(NA_integer_, ncol(unclass(x)$data))
+    )
+    registerS3method(
+      "as.data.frame",
+      "teal_test_lazy_query",
+      function(x, ...) unclass(x)$data
+    )
+
+    df <- data.frame(STUDYID = "S", USUBJID = as.character(c(1:50, 1:50)))
+    lazy_adsl <- structure(list(data = df), class = "teal_test_lazy_table")
+
+    data <- teal.data::teal_data(adsl = lazy_adsl)
+    teal.data::join_keys(data) <- teal.data::join_keys(
+      teal.data::join_key("adsl", keys = c("STUDYID", "USUBJID"))
+    )
+
+    shiny::testServer(
+      app = srv_teal,
+      args = list(
+        id = "test",
+        data = data,
+        modules = modules(
+          module(
+            "module_1",
+            server = function(id, data) data,
+            transformators = teal_transform_module(
+              server = function(id, data) {
+                moduleServer(id, function(input, output, session) {
+                  reactive(within(data(), adsl <- head(as.data.frame(adsl), 40)))
+                })
+              }
+            )
+          )
+        )
+      ),
+      expr = {
+        session$setInputs(`teal_modules-active_module_id` = "module_1")
+        testthat::expect_identical(
+          module_summary_table(output, "module_1"),
+          data.frame(
+            "Data Name" = "adsl",
+            Obs = "40/100",
+            Subjects = "40/50",
+            check.names = FALSE
+          )
+        )
+      }
+    )
+  })
 })
 
 testthat::describe("srv_teal snapshot manager", {
